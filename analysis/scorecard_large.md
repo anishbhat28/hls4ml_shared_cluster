@@ -1,4 +1,4 @@
-# Larger-model round scorecard (predictions_large.md, commit 7959fc1; collected Oct 23)
+# Larger-model round scorecard (predictions_large.md, commit 6d4a9ef; collected Oct 23)
 
 Model `large`: 16→256→256→128→5, 103,685 parameters, 16-bit, Resource strategy, 8 CPU / 40 Gi.
 

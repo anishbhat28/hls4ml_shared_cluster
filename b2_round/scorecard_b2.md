@@ -1,6 +1,6 @@
 # Batch 2 (b2) — scorecard, Nov 26–29 2026
 
-Kit: claude/b2/* (repo b2_round/). Predictions committed 88c2b85 (Nov 27 10:51 UTC).
+Kit: claude/b2/* (repo b2_round/). Predictions committed 6cb5c21 (Nov 27 10:51 UTC).
 
 ## Deviations
 1. **Pre-registration timing:** predictions were committed after prep and the four stage-1 smoke tests had run
@@ -9,7 +9,7 @@ Kit: claude/b2/* (repo b2_round/). Predictions committed 88c2b85 (Nov 27 10:51 U
 2. **Lost controllers:** all six group-1 controller pods disappeared during their links (pods gone, logs
    unretrievable; most likely a lost node). The stage Jobs ran to completion on their own. The controller was changed
    (restart on a lost pod; `--adopt` follows existing stage Jobs) and the six designs were recovered with
-   `./launch.sh <d> --adopt`; no stage was rerun. Commit after 88c2b85; no build setting changed.
+   `./launch.sh <d> --adopt`; no stage was rerun. Commit after 6cb5c21; no build setting changed.
 3. **collect.sh** passed the design list with line breaks (fixed before collection).
 
 ## Per design

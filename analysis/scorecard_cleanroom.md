@@ -1,4 +1,4 @@
-# Clean-room rerun scorecard (predictions_cleanroom.md, commit f837cbe; results_cr.zip, collected Oct 21)
+# Clean-room rerun scorecard (predictions_cleanroom.md, commit 9b99c7e; results_cr.zip, collected Oct 21)
 
 Fresh /work/rw2: hls4ml clone at 8912ed2, wheel, dataset download, model training, one build, one card session.
 Jobs: rw2-prep (tu.gp-engine.greatplains.net, AMD EPYC 7713, 03:45–03:57 UTC Oct 21), rw2-jet-r4-p16-res
