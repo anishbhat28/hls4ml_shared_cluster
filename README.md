@@ -1,15 +1,17 @@
-# hls4ml on a shared cluster: what it costs to build and validate on an Alveo U55C
+# hls4ml on a shared cluster: what it costs to build and validate on data-center FPGAs
 
 This repository holds everything behind the paper *Deploying hls4ml neural networks on data-center FPGAs in a
-shared cluster* (in preparation): the Kubernetes job files, the predictions we wrote before each run, the raw
+shared cluster* (in preparation): the Kubernetes Job files, the predictions we wrote before each run, the raw
 measurements, and the scripts that turn them into the paper's numbers and figures.
 
-**In one paragraph.** We ran 46 hls4ml builds for the AMD Alveo U55C as Kubernetes Jobs on the National Research
-Platform (NRP) and measured what each build cost: memory, CPU, time, and how often it failed. Then we loaded every
-bitstream onto a card and checked its outputs against hls4ml's own `predict`. Before each round of jobs we wrote
-down what we expected and committed it here, so every result can be checked against a prediction made in advance.
+**In one paragraph.** We ran about 90 hls4ml builds for the AMD Alveo U55C (and three for the Alveo U250) as
+Kubernetes Jobs on the National Research Platform (NRP), on more than a dozen CPU types, and measured what each build cost: memory,
+CPU, time, and how often it failed. We loaded every U55C bitstream onto a card and checked its outputs against
+hls4ml's own `predict`. The designs are partly chosen by us and partly a random sample of 24 designs from the
+wa-hls4ml exemplar set. Before each round of jobs we wrote down what we expected and committed it here, so every
+result can be checked against a prediction made in advance.
 
-**Which version to use:** tag `data-freeze-4`. It contains all the data the paper uses.
+**Which version to use:** the latest `data-freeze-*` tag. It contains all the data the paper uses.
 
 ---
 
@@ -17,17 +19,20 @@ down what we expected and committed it here, so every result can be checked agai
 
 | Question | Answer |
 |---|---|
-| How much memory does a build need? | 24.5–31.0 GiB for every small model, whatever the reuse factor, precision or strategy; 33.4 GiB for a model 10× larger. The U55C platform sets it, not the model. **8 CPU and 40 Gi worked for every build.** |
-| When is memory highest? | In the first 5–46 minutes of the Vivado link, while about 80 platform and kernel modules are synthesized in parallel. Placement and routing need much less. |
-| How long does a build take? | The link is 91–97% of it: 1–4.5 hours for builds that succeed. The same design took 62, 120 and 170 minutes on three node types; a second build on the same node changed this by under 7%. |
-| How much is lost to failed builds? | About half of all memory-hours charged went to builds that failed routing. Failed links ran up to 13.5 hours; no successful link took more than 4.3 hours. |
-| Can failures be caught early? | Placement failures, yes: they show in the HLS report (too many DSPs for one die). Routing failures, no; a time limit on the link handles them instead. |
-| Does the hardware match `predict`? | Yes, bit for bit, for all 27 designs that built, on 22,610 inputs including overflow and ±Inf/NaN, on two different cards. Checking takes about 10 seconds of card time per design. |
+| How much memory does a build need? | 24.5–32.2 GiB of process memory at the peak of every link, for every model, reuse factor, precision and strategy, with four toolchains and on both cards; 33.4 GiB for a model using 71% of the U55C's DSPs. Larger designs peak a few GiB higher. **8 CPU and 40 Gi worked for every link.** |
+| When is memory highest? | In the first 4–50 minutes of the Vivado link, while platform and kernel modules are synthesized several at a time. Vivado's own log lines report 40–53% less, because they count one process. |
+| How long does a build take? | The link is 91–97% of it: 1–6.1 hours for links that succeed. The same design took 62–188 minutes on different node types; a second build on the same node changed this by under 7%. A 10-second single-thread CPU benchmark run before the link ranks link times well; the node's load average does not. |
+| Are builds repeatable? | Yes. Rebuilding a design on other nodes and CPU types gave identical HLS reports, routed timing and card outputs. |
+| How much is lost to failed builds? | About half of all memory-hours charged went to builds that failed routing. Failed links ran up to 13.5 hours. |
+| Can failures be caught early? | Placement failures, yes: the HLS report shows too many DSPs for one die. Routing failures, no: no rule on the HLS report held on new designs. A link time limit handles them instead; 6.5 h, predicted in advance, stopped no successful build. A more aggressive Vivado strategy did not rescue any routing failure and made them fail 1.8–3× later. |
+| Does the hardware match `predict`? | Yes, bit for bit, for every U55C bitstream tested, on every test and stress input (up to 22,610 per design, including overflow and ±Inf/NaN), on several cards. Checking takes about 10 seconds of card time per design. |
+| Do other toolchains change this? | Not for the designs we repeated: hls4ml main (Nov 2026), Vitis 2023.2 and Vitis 2025.2 gave the same outcomes, memory in the same band, and bit-exact bitstreams. |
 | Can someone else reproduce it? | A rerun from an empty directory reproduced one design bit for bit: data, trained weights, HLS reports, simulation and card outputs. |
 
 ## 2. How the study ran
 
-The work happened in rounds. Each round has a predictions file, written and committed before its jobs started.
+The work happened in rounds. Each round has a predictions file, written and committed before its jobs started, and a
+scorecard with every verdict. Deviations from the plan are listed in the scorecard or a `DEVIATIONS.md`.
 
 | Round | When | Builds | What it tested | Predictions | Results |
 |---|---|---|---|---|---|
@@ -37,141 +42,131 @@ The work happened in rounds. Each round has a predictions file, written and comm
 | Gate round | Oct 19 | 5 | A two-step build that checks the HLS report before the expensive link | `predictions_gate.md` | `analysis/scorecard_gate.md` |
 | Clean room | Oct 21 | 1 | Rebuilding one design from nothing | `predictions_cleanroom.md` | `analysis/scorecard_cleanroom.md` |
 | Larger model | Oct 22–23 | 2 | Whether the results hold for a model 10× larger | `predictions_large.md` | `analysis/scorecard_large.md` |
-| Node sharing | Oct 24 | 3 | Whether a second build on the same node slows the link (one build alone, two started together) | `predictions_solo.md`, `predictions_pair.md` | `analysis/scorecard_solo.md` |
+| Node sharing | Oct 24 | 3 | Whether a second build on the same node slows the link | `predictions_solo.md`, `predictions_pair.md` | `analysis/scorecard_solo.md` |
+| Repeat round | Nov 22–24 | 7 | Rebuilds on pinned nodes (determinism, time on the slowest node, two at once); routing failures relinked with a congestion strategy | `rigor_round/predictions_rigor.md` | `rigor_round/scorecard_rigor.md` |
+| wa-hls4ml sample, batch 1 | Nov 24–26 | 13 | 12 designs drawn at random from the wa-hls4ml exemplar set; three-Job pipeline | `wa_round/predictions_wa.md` | `wa_round/scorecard_wa.md` |
+| Batch 2 | Nov 26–29 | 24 | 12 more random designs; hls4ml main; Vitis 2023.2 and 2025.2; Alveo U250 | `b2_round/predictions_b2.md` | `b2_round/scorecard_b2.md` |
 
 To see what we expected and what happened, read a predictions file and then its scorecard.
 
 ## 3. A walk through the repository
 
-### 3.1 Top level: the job files
+### 3.1 The current pipeline: `b2_round/` (use this one)
 
-These are the files that ran on the cluster, in the order they are used.
+A build is three Kubernetes Jobs, chained by a small controller Job that runs in the cluster, so no laptop needs to
+stay connected:
 
-1. **`job-rw-prep.yaml`** sets everything up once. It downloads hls4ml at a fixed commit (8912ed2) and builds it,
-   downloads the jet dataset and checks its checksum, and trains the five models.
-   `job-rw-prep-large.yaml` trains the sixth, larger model later.
-2. **`job-rw-build-TEMPLATE.yaml`** is one complete build: hls4ml writes the project and runs its C simulation,
-   HLS synthesis turns it into hardware, and the Vitis link produces the bitstream. Along the way it records the time
-   of each stage and samples memory and CPU every 15 seconds.
-   **`make_builds.sh`** fills in the template for every design, producing the **`job-rw-<design>.yaml`** files.
-3. **`job-rw-gate-s1-TEMPLATE.yaml`** and **`job-rw-gate-s2-TEMPLATE.yaml`** split a build in two: a small job that
-   runs up to HLS synthesis and gives a STOP / RISK / GO verdict, then a large job that only links.
-   **`make_gate.sh`** writes the gate-round jobs from them.
-4. **`job-rw-card.yaml`** checks bitstreams on a card. For each design it loads the bitstream, runs the test and stress
-   inputs, compares every output with hls4ml's `predict`, and measures latency and throughput. The
-   **`job-rw-card-*.yaml` / `.json`** files are the sessions that ran.
-5. **`job-rw2-*.yaml`** is the clean-room rerun: the same steps in a fresh directory.
-6. **`job-rw-large-*.yaml`** and **`job-rw-card-lg.yaml`** are the larger-model round.
-7. **`job-rw-solo-*.yaml`** and **`job-rw-pair*-*.yaml`** are the node-sharing test: the same build pinned to one node, alone or two at once.
+| Stage | Job | Request | Does |
+|---|---|---|---|
+| 1 | `job-s1-TEMPLATE.yaml` | 1 CPU, 6 Gi (one retry at 16 Gi if out of memory; 12 h limit) | hls4ml convert, C-simulation, HLS synthesis, packaging; reads the HLS report and stops if the pinned die has too few DSPs |
+| 2 | `job-s2-TEMPLATE.yaml` | 8 CPU, 40 Gi | the Vitis link (Vivado placement, routing, bitstream); logs memory, node load and a CPU benchmark |
+| 3 | `job-s3-TEMPLATE.yaml` | 1 CPU, 4 Gi, 1 U55C | loads the bitstream and compares every output with C-simulation, bit for bit |
 
-Supporting files:
+- `job-pipe-TEMPLATE.yaml` is the controller. It restarts itself if its pod is lost and continues where it stopped.
+- `launch.sh DESIGN` fills the templates from `designs/DESIGN.env` and starts the controller;
+  `launch.sh DESIGN --adopt` picks up stage Jobs that already ran.
+- `designs/*.env` holds one design each: model, reuse factor, precision, strategy, and optionally the board, the
+  Vitis release and the hls4ml commit.
+- `launch_b2.sh` runs batch 2 group by group; `collect.sh` copies the results from the cluster's shared volume.
+- `sample_b2.py`, `wa_sample_b2.json`, `prep_wa.py`: the random draw and the model/input generation.
 
-- **`run_queue.sh`, `start_queue.sh`, `job-queue-TEMPLATE.yaml`, `queue-rbac.yaml`**: a small queue that runs inside the
-  cluster and keeps a set number of builds going, so no laptop needs to stay connected.
-- **`collect.sh`, `collect_cr.sh`**: run after jobs finish. They save each job's log and record (which node, start and
-  end, why it ended) and download the measurements from the cluster's shared volume.
-- **`pod-rw-peek.yaml`**: a tiny pod for looking at the shared volume.
-- **`nrp_accounting.py`, `nrp_accounting2.py`**: ask NRP's accounting service what it charged for each pod. Python
-  standard library only.
-- **`RUN_WEEK.md`**: the original run plan, and what each file on the cluster's volume contains.
+`wa_round/` is the same pipeline as first used (batch 1); `rigor_round/` is the repeat round.
 
-### 3.2 `data/`: raw measurements
+### 3.2 Top level: the first rounds
+
+1. **`job-rw-prep.yaml`** sets everything up once: hls4ml at a fixed commit (8912ed2), the jet dataset (checksum
+   checked), and the trained models. `job-rw-prep-large.yaml` trains the larger model.
+2. **`job-rw-build-TEMPLATE.yaml`** is one complete build in a single Job. **`make_builds.sh`** fills it in for every
+   design, producing the **`job-rw-<design>.yaml`** files.
+3. **`job-rw-gate-s1-TEMPLATE.yaml`** and **`job-rw-gate-s2-TEMPLATE.yaml`** are the first two-stage version
+   (`make_gate.sh` writes the gate-round jobs).
+4. **`job-rw-card.yaml`** checks bitstreams on a card; the `job-rw-card-*.yaml` / `.json` files are the sessions that ran.
+5. **`job-rw2-*.yaml`** is the clean-room rerun; **`job-rw-large-*.yaml`** the larger-model round;
+   **`job-rw-solo-*.yaml`**, **`job-rw-pair*-*.yaml`** the node-sharing test.
+
+Supporting files: `run_queue.sh`, `start_queue.sh`, `job-queue-TEMPLATE.yaml`, `queue-rbac.yaml` (an in-cluster
+queue), `collect.sh`, `collect_cr.sh`, `pod-rw-peek.yaml`, `nrp_accounting*.py` (what NRP charged per pod),
+`RUN_WEEK.md` (the original run plan and what each file on the shared volume contains).
+
+### 3.3 `data/`: raw measurements
 
 | File | Contents |
 |---|---|
-| `results_card_gate.zip` | Logs, job records and per-build measurements for the run week, held-out round, gate round and all card sessions |
+| `results_card_gate.zip` | Run week, held-out round, gate round and all card sessions |
 | `results_gate.zip` | The gate round as first collected |
-| `results_cleanroom.zip` | The clean-room rerun |
-| `results_large.zip` | The larger-model round |
-| `results_solo.zip` | The node-sharing test |
+| `results_cleanroom.zip`, `results_large.zip`, `results_solo.zip` | Clean room, larger model, node sharing |
+| `results_rg.zip` | Repeat round |
+| `results_wa.zip`, `results_anomaly.zip` | wa-hls4ml batch 1, and the 16 Gi rerun of its one stage-1 failure |
+| `results_b2.zip` | Batch 2 |
 | `accounting*_2026*.json` | NRP's own records: requested CPU and memory × wall time for every pod |
 | `SHA256SUMS` | Checksums of the zip files |
 
-Inside the zips, each build has its own folder with `stages.csv` (stage start times), `mem.csv` (memory and CPU
-every 15 s), the HLS reports, and, for builds that finished, the routed timing report and the bitstream's clock.
+Inside the zips, each build has its own folder: `stages.csv` (stage start times), `mem.csv` / `mem_link.csv` (memory,
+CPU and, from batch 2, node load every 15 s), the HLS reports, `gate.json`, the routed timing and utilisation reports,
+`result.json` (card results), the image digest and the tool versions. Bitstreams are not included.
 
-### 3.3 `analysis/`: from data to paper
+### 3.4 `analysis/`: from data to paper
 
 | File | What it does |
 |---|---|
-| `data/builds5.csv` | One row per run-week and held-out build: settings, outcome, times, memory, resources, clock |
-| `data/gate.csv` | Same for the gate round |
-| `data/card_*.csv` | One row per design per card session |
-| `score_and_figs.py` | Scores the run-week, held-out and card predictions; writes `scorecard.md` and the figures |
-| `gate_analyze.py` | Builds `data/gate.csv` from the gate-round folders |
-| `cost_by_outcome.py` | Splits what NRP charged by build outcome (built, routing failed, …) |
-| `csynth_predictor.py` | Searches the HLS reports for a rule that predicts routing failure. None held up on new designs. |
-| `fig_link_profile.py` | Draws memory over time during the link |
+| `data/builds5.csv`, `data/gate.csv`, `data/card_*.csv` | One row per build or card session for the first rounds |
+| `score_and_figs.py` | Scores the run-week, held-out and card predictions; writes `scorecard.md` and figures |
+| `gate_analyze.py`, `cost_by_outcome.py`, `csynth_predictor.py`, `fig_link_profile.py` | Gate round, cost by outcome, the search for a routing-failure rule, memory over time |
 | `scorecard*.md` | Every prediction with its verdict and the evidence |
-| `fig/`, `tables/` | The paper's figures and tables |
-| `results_draft.md`, `methods_draft.md` | Early text drafts (the current draft is kept elsewhere) |
 
-### 3.4 Names you will see
+### 3.5 Names you will see
 
 A build name such as `rw-jet-r4-p16-res` reads as **model** `jet`, **reuse factor** 4, **precision** `p16`, **strategy**
 `res`.
 
-- Models: `tiny` 16→8→5, `jet` 16→64→32→32→5, `big` 16→64→64→32→5, `wide` 16→128→64→5, `cnn` (Conv1D),
-  `large` 16→256→256→128→5 (104k parameters).
-- Precision: `p16` = 16-bit fixed point everywhere; `w8` = 8-bit weights, 16-bit everything else; `p8` = 8-bit
-  everywhere.
-- Strategy: `lat` = Latency (fully parallel), `res` = Resource (multipliers shared).
-- Prefixes: `ho-` held-out, `noslr-` kernel not pinned to one die, `rep-`/`rep2-` repeats, `under-` deliberately too
-  little memory, `g-` gate round, `rw2-` clean room, `large-` larger-model round, `solo-`/`pair1-`/`pair2-` node-sharing test.
+- Models chosen by us: `tiny` 16→8→5, `jet` 16→64→32→32→5, `big` 16→64→64→32→5, `wide` 16→128→64→5, `cnn` (Conv1D),
+  `large` 16→256→256→128→5 (104k parameters). Random-sample designs start with `wa-` and use the wa-hls4ml model
+  names (`anomaly`, `automlp`, `cookie`, `jet`, `particle`, `quarks`) with fixed-seed random weights.
+- Precision: `p16` 16-bit fixed point; `w8` 8-bit weights with 16-bit activations; `p8` / `p2` 8- / 2-bit.
+- Strategy: `lat` Latency (fully parallel), `res` Resource (multipliers shared).
+- Prefixes: `ho-` held-out, `noslr-` kernel not pinned to one die, `rep-` repeat, `under-` deliberately too little
+  memory, `g-` gate round, `rw2-` clean room, `rg-` repeat round, `hm-` hls4ml main, `v23-` / `v25-` Vitis 2023.2 /
+  2025.2, `u250-` Alveo U250.
 
 ## 4. Setup
 
-- hls4ml main at commit 8912ed2, VitisUnified backend, `board='alveo-u55c'`, `driver='xrt'`, `io_stream`; kernel
-  pinned to die SLR2 unless the name says `noslr`; target clock 3.333 ns (300 MHz)
-- Vitis/Vivado 2024.2 from the cluster's `xilinx-tools` volume; platform `xilinx_u55c_gen3x16_xdma_3_202210_1`
-- Container image `gitlab-registry.nrp-nautilus.io/nrp/coder-images/vivado-vitis`; Vivado works on node-local
-  scratch; results go to the `hls4ml-work` volume under `/work/rw` (`/work/rw2` for the clean room)
-- Data: the hls4ml LHC jet dataset (OpenML `hls4ml_lhc_jets_hlf`, checksum-verified)
-- hls4ml is used unmodified. The Alveo support it needs is hls4ml pull request #1573 (merged).
+- hls4ml at commit 8912ed2 (unless the design says otherwise), VitisUnified backend, `driver='xrt'`, `io_stream`,
+  kernel pinned to die SLR2 on the U55C (SLR0 on the U250) unless the name says `noslr`, target clock 3.333 ns
+- Vitis/Vivado 2024.2 (2023.2 and 2025.2 for the `v23-`/`v25-` builds); platform
+  `xilinx_u55c_gen3x16_xdma_3_202210_1` (U250: `xilinx_u250_gen3x16_xdma_4_1_202210_1`)
+- Container image `gitlab-registry.nrp-nautilus.io/nrp/coder-images/vivado-vitis`, pinned by digest from the repeat
+  round on; Vivado works on node-local scratch; results go to a shared volume
+- Data: the hls4ml LHC jet dataset (OpenML `hls4ml_lhc_jets_hlf`, checksum-verified) and the wa-hls4ml exemplar list
+- The U250 builds use hls4ml with DDR board support from a fork commit under upstream review
 
 ## 5. Running it yourself
 
-You need `kubectl` access to an NRP namespace with the `xilinx-tools` and a shared work volume, plus a U55C for the
-card step. The files use the namespace `<your-namespace>`; change it if yours differs.
+You need `kubectl` access to an NRP namespace with the `xilinx-tools` volume, a shared work volume, and a U55C for the
+card stage. Every command uses the namespace of your current kubectl context:
 
 ```bash
-# 1. Set up: hls4ml, dataset, models (about 15 min)
-kubectl apply -f job-rw-prep.yaml
-kubectl -n <your-namespace> logs -f job/rw-prep
-
-# 2. Build one design (1-4 h); any job-rw-<design>.yaml works the same way
-kubectl apply -f job-rw-jet-r4-p16-res.yaml
-kubectl -n <your-namespace> logs job/rw-jet-r4-p16-res | grep -E 'STAGE|RESULT|ERROR'
-
-# 3. Check every finished design on a card (about 10 s each)
-sed 's/__TAG__/mine/g' job-rw-card.yaml > job-rw-card-mine.yaml
-kubectl apply -f job-rw-card-mine.yaml
-kubectl -n <your-namespace> logs -f job/rw-card-mine
-
-# 4. Save logs and measurements within a day (finished jobs are removed after about a day)
-./collect.sh
+kubectl config set-context --current --namespace=<your-namespace>
+NS=$(kubectl config view --minify -o jsonpath='{..namespace}')
+sed "s/__NAMESPACE__/$NS/" wa_round/pipe-rbac.yaml | kubectl apply -f -   # once: lets the controller Job run the stage Jobs
+cd b2_round
+./launch.sh wa-quarks-r1-p16-lat          # any designs/*.env; stage 1 minutes, link 1.5–6 h, card about 1 min
+kubectl logs -f job/pipe-wa-quarks-r1-p16-lat
+./collect.sh                              # copies logs, reports and results to results/
 ```
 
-To recompute the paper's numbers from the committed data (Python 3 with pandas, matplotlib and tabulate):
-
-```bash
-cd analysis
-python3 score_and_figs.py
-python3 cost_by_outcome.py data/accounting2_20261020.json
-```
+The first rounds' Job files at the top level can be applied directly with `kubectl apply -f`.
 
 ## 6. Things to know when reading the data
 
-- **Two memory numbers.** `peak_anon_GiB` is the build process itself; `peak_cg_GiB` adds the file cache. The cluster
+- **Two memory numbers.** `mem_anon` is the build process itself; `mem_current` adds the file cache. The cluster
   charges the amount *requested*, not either of these.
-- **Link times depend on the machine.** The scheduler picks the node, and nodes differ by up to 2.7× for the same
-  design. Compare designs on the same CPU type (`cpu_model` column). Twenty builds shared a node with another of ours
-  for part of their run; the node-sharing test shows this changes the link by under 7%.
-- **Two builds are special.** `rw-jet-r1-p8-lat` was stopped when we replaced all-8-bit precision with 8-bit weights
-  only, and is excluded. `rw-big-r1-p8-lat` had already finished and is kept, but has no job log.
-- **Three pods were lost** when their node failed: two builds, both rerun and marked in the scorecards, and one setup job.
-- **The larger model's RF=64 build never finished HLS synthesis.** We stopped it after 11.4 hours; see
-  `analysis/scorecard_large.md`.
+- **Link times depend on the machine.** The scheduler picks the node; compare designs on the same CPU type.
+- **Pre-registration timing in batch 2.** Its predictions were committed after the four stage-1 smoke tests had run,
+  so the three "does this toolchain run" predictions count as observed. Nothing else had started.
+- **Lost pods.** Three pods in the first rounds and six controller pods in batch 2 were lost with their node; no build
+  result was affected, and each case is marked in the scorecards.
+- **Two HLS runs never finished:** the larger model at RF=64 (stopped after 11.4 h) and one random-sample design at
+  RF=1,024 (out of memory at 16 Gi).
 
 ## Acknowledgment
 

@@ -25,8 +25,6 @@ Check jobs any time: `kubectl -n <your-namespace> get jobs | grep rw-`
    PVCs `hls4ml-work` and `xilinx-tools` are `Bound`. Note the CAPACITY of `hls4ml-work`.
    Save logs of old finished jobs you still want (`kubectl -n <your-namespace> logs job/NAME > old-NAME.log`), then delete them. Leave running jobs alone.
 
-2. **Send the message to the cluster admins** (bottom of this file). Nothing below waits for his reply.
-
 3. **Prep job** (~45 min). Clones hls4ml, builds its wheel, downloads the jet dataset, writes test + stress inputs, trains 5 models.
    ```bash
    kubectl -n <your-namespace> delete job rw-prep --ignore-not-found
@@ -132,16 +130,3 @@ Check jobs any time: `kubectl -n <your-namespace> get jobs | grep rw-`
 | `results/` on your Mac | job logs + pod records (start/finish times, node, OOMKilled) |
 
 ---
-
-## Message to the cluster admins
-
-> Hi the cluster admins, my hls4ml PR adding U55C/Alveo support was merged this week, and I'm writing a short manuscript on what it takes to run hls4ml on a shared cluster with data-center cards: what each hls4ml build costs (time, memory, CPU, licence seat) as a function of the hls4ml settings, and how much card time it takes to validate a design. The paper writes the cluster side as a few parameters any cluster has, with NRP as the measured example. Qibin suggested I check with you. I've read the policies and FPGA pages; these are the values I couldn't find there:
->
-> 1. **Licence seats:** how many concurrent Vivado/Vitis seats does the xilinxd server have, and are they shared across all namespaces?
-> 2. **Build nodes:** what is the largest memory a single batch pod can get, and roughly how many nodes have that much? Is there a max runtime for batch Jobs (some links run 14–24 h)?
-> 3. **Request accuracy:** Vivado links have long single-threaded phases and a late memory peak. How are the 20–150% memory / 20–200% CPU rules applied to batch Jobs like this?
-> 4. **Cards:** how many U55Cs are schedulable now (docs say 23 of 32), and is there a limit on how long a pod may hold one?
-> 5. **Demand (only if quick):** from k8s accounting, last month's card-hours allocated to FPGA pods, and roughly how many users ran FPGA or Vivado/Vitis jobs.
-> 6. Is it OK to name NRP, and what acknowledgment / grant numbers should I cite? I'll send the cluster paragraph to check.
->
-> Thanks!
