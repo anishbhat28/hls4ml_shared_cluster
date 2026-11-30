@@ -2,7 +2,6 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: rw-g-jet-r4-p16-lat-c5-s2
-  namespace: <your-namespace>
 spec:
   backoffLimit: 0
   template:

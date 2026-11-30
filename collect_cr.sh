@@ -3,7 +3,7 @@
 # 1. Logs and pod records (start/finish times, node, OOMKilled reason) for every rw-* job.
 # 2. The measurement files each build wrote on /work (stages, memory/CPU samples, reports, C-sim outputs),
 #    copied to results_cr/work_rw.tgz. The xclbins stay on the cluster.
-NS=<your-namespace>
+NS=$(kubectl config view --minify -o jsonpath="{..namespace}")
 mkdir -p results_cr
 kubectl -n $NS get jobs | grep -E '^(NAME|rw2-)' | tee results_cr/jobs.txt
 for n in $(kubectl -n $NS get jobs -o name | sed 's|job.batch/||' | grep '^rw2-'); do

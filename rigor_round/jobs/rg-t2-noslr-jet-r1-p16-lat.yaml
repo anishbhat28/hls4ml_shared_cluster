@@ -2,7 +2,6 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: rg-t2-noslr-jet-r1-p16-lat
-  namespace: <your-namespace>
 spec:
   backoffLimit: 0
   ttlSecondsAfterFinished: 1209600

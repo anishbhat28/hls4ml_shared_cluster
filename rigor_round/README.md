@@ -14,7 +14,7 @@ All commands run on your Mac, from this folder. Nothing here touches anything ou
 7. When rg-t1 has finished:        ./launch.sh t2     (~4-5 h)
 8. When every build has finished:  ./launch.sh card   (one U55C, ~3 min)
 9. Collect:                        ./collect.sh       then zip results_rg and send it
-10. Clean up after collect:         kubectl -n <your-namespace> get jobs -o name | grep /rg- | xargs kubectl -n <your-namespace> delete
+10. Clean up after collect:         kubectl get jobs -o name | grep /rg- | xargs kubectl delete
 
 Jobs: r1-r3 = failed designs relinked with a congestion strategy; t1/t2 = time limit on the slowest node;
 q1-q4 = four copies at once on the EPYC 9555 node; p1-p2 = two copies at once on the Xeon E5-2698 v4 node.

@@ -6,7 +6,7 @@
 #   ./launch_wa.sh status   one line per design
 set -e
 cd "$(dirname "$0")"
-NS=<your-namespace>
+NS=$(kubectl config view --minify -o jsonpath="{..namespace}")
 B1="wa-anomaly-r1-p16-lat wa-automlp-r1-p16-res wa-cookie-r128-p8-lat wa-jet-r128-p8-lat wa-particle-r1-p8-res wa-quarks-r1-p16-lat"
 B2="wa-anomaly-r1024-p16-res wa-automlp-r1024-p16-lat wa-cookie-r128-p8-res wa-jet-r1024-p16-res wa-particle-r1-p2-res wa-quarks-r128-p16-lat"
 case "$1" in

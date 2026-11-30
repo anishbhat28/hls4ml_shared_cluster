@@ -4,7 +4,6 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: pipe-__NAME__
-  namespace: <your-namespace>
   labels: {app: hls4ml-pipe, design: __NAME__}
 spec:
   backoffLimit: 0
@@ -23,7 +22,7 @@ spec:
         command: ["/bin/bash", "-c"]
         args:
         - |
-          NS=<your-namespace>; NAME=__NAME__; FROM=__FROM__; ONLY="__ONLY__"; STOP_ON_RISK=__STOP_ON_RISK__
+          NS=$(cat /var/run/secrets/kubernetes.io/serviceaccount/namespace); NAME=__NAME__; FROM=__FROM__; ONLY="__ONLY__"; STOP_ON_RISK=__STOP_ON_RISK__
           OUT=/work/pipe/$NAME
           [ "$FROM" = s1 ] && [ -z "$ONLY" ] && rm -rf $OUT
           mkdir -p $OUT; rm -f $OUT/result.json

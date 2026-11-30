@@ -2,7 +2,6 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: rg-q3-jet-r4-p16-res
-  namespace: <your-namespace>
 spec:
   backoffLimit: 0
   ttlSecondsAfterFinished: 1209600

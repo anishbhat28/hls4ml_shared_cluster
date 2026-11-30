@@ -1,11 +1,11 @@
-# Lets the in-cluster queue runner list and create Jobs in <your-namespace> (and nothing else).
+# Lets the in-cluster queue runner list and create Jobs in __NAMESPACE__ (and nothing else).
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: rw-queue, namespace: <your-namespace>}
+metadata: {name: rw-queue}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
-metadata: {name: rw-queue, namespace: <your-namespace>}
+metadata: {name: rw-queue}
 rules:
 - apiGroups: ["batch"]
   resources: ["jobs"]
@@ -13,7 +13,7 @@ rules:
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
-metadata: {name: rw-queue, namespace: <your-namespace>}
+metadata: {name: rw-queue}
 subjects:
-- {kind: ServiceAccount, name: rw-queue, namespace: <your-namespace>}
+- {kind: ServiceAccount, name: rw-queue, namespace: __NAMESPACE__}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: rw-queue}

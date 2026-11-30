@@ -4,7 +4,7 @@
 #   ./launch.sh t2       -> start ONLY after rg-t1 has finished (same node; keeps t1 and t2 alone on cpu03)
 #   ./launch.sh card     -> after every build has finished: validate all new bitstreams on a U55C (~3 min)
 set -e
-NS=<your-namespace>
+NS=$(kubectl config view --minify -o jsonpath="{..namespace}")
 # every rg- job and the card job must be pinned to one vivado-vitis digest (./pin_image.sh)
 unpinned=$(grep -L 'image: gitlab-registry.nrp-nautilus.io/nrp/coder-images/vivado-vitis@sha256:[0-9a-f]\{64\}' jobs/*.yaml rg-card.yaml || true)
 [ -z "$unpinned" ] || { echo "not pinned to a digest: $unpinned -> run ./pin_image.sh first"; exit 1; }

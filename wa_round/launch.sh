@@ -4,7 +4,7 @@
 #   ./launch.sh DESIGN --only s1               one stage only
 #   ./launch.sh DESIGN --from s3               resume from a stage (uses files already in /work/pipe/DESIGN)
 #   ./launch.sh DESIGN --only s3 --src /work/rw/builds/rw-xxx    card-test an existing build
-# DESIGN must have designs/DESIGN.env. Watch: kubectl -n <your-namespace> logs -f job/pipe-DESIGN
+# DESIGN must have designs/DESIGN.env. Watch: kubectl logs -f job/pipe-DESIGN
 set -e
 cd "$(dirname "$0")"
 D=$1; shift || true
@@ -25,9 +25,9 @@ for s in s1 s2 s3; do
 done
 sed -e "s|__NAME__|$D|g" -e "s|__FROM__|$FROM|g" -e "s|__ONLY__|$ONLY|g" -e "s|__STOP_ON_RISK__|$STOP_ON_RISK|g" \
     job-pipe-TEMPLATE.yaml > "rendered/$D/pipe.yaml"
-kubectl -n <your-namespace> delete job "pipe-$D" --ignore-not-found --wait=true
-kubectl -n <your-namespace> delete configmap "pipe-$D-jobs" --ignore-not-found
-kubectl -n <your-namespace> create configmap "pipe-$D-jobs" --from-file="rendered/$D/s1.yaml" --from-file="rendered/$D/s2.yaml" --from-file="rendered/$D/s3.yaml"
+kubectl delete job "pipe-$D" --ignore-not-found --wait=true
+kubectl delete configmap "pipe-$D-jobs" --ignore-not-found
+kubectl create configmap "pipe-$D-jobs" --from-file="rendered/$D/s1.yaml" --from-file="rendered/$D/s2.yaml" --from-file="rendered/$D/s3.yaml"
 kubectl apply -f "rendered/$D/pipe.yaml"
 echo "launched pipe-$D (from=$FROM only=${ONLY:-none})"
-echo "watch: kubectl -n <your-namespace> logs -f job/pipe-$D"
+echo "watch: kubectl logs -f job/pipe-$D"

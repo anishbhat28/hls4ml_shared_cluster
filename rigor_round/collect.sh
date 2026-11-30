@@ -1,6 +1,6 @@
 #!/bin/bash
 # Run on your Mac after ALL rg- jobs (including rg-card) have finished, before deleting any of them. Safe to rerun.
-NS=<your-namespace>
+NS=$(kubectl config view --minify -o jsonpath="{..namespace}")
 mkdir -p results_rg
 kubectl -n $NS get jobs | grep -E '^(NAME|rg-)' | tee results_rg/jobs.txt
 for n in $(kubectl -n $NS get jobs -o name | sed 's|job.batch/||' | grep '^rg-'); do

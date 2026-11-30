@@ -1,11 +1,11 @@
-# Lets the pipeline driver create/watch/delete Jobs and read their logs in <your-namespace> (nothing else).
+# Lets the pipeline driver create/watch/delete Jobs and read their logs in __NAMESPACE__ (nothing else).
 apiVersion: v1
 kind: ServiceAccount
-metadata: {name: hls4ml-pipe, namespace: <your-namespace>}
+metadata: {name: hls4ml-pipe}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
-metadata: {name: hls4ml-pipe, namespace: <your-namespace>}
+metadata: {name: hls4ml-pipe}
 rules:
 - apiGroups: ["batch"]
   resources: ["jobs"]
@@ -16,7 +16,7 @@ rules:
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
-metadata: {name: hls4ml-pipe, namespace: <your-namespace>}
+metadata: {name: hls4ml-pipe}
 subjects:
-- {kind: ServiceAccount, name: hls4ml-pipe, namespace: <your-namespace>}
+- {kind: ServiceAccount, name: hls4ml-pipe, namespace: __NAMESPACE__}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: hls4ml-pipe}

@@ -1,7 +1,7 @@
 # One-off: give /work/pipe to uid 1000 (folders the first driver run created as root). Delete after.
 apiVersion: v1
 kind: Pod
-metadata: {name: pipe-fixperms, namespace: <your-namespace>}
+metadata: {name: pipe-fixperms}
 spec:
   restartPolicy: Never
   containers:

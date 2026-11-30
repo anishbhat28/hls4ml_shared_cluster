@@ -2,7 +2,6 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: rw-ho-big-r2-w8-lat
-  namespace: <your-namespace>
 spec:
   backoffLimit: 0
   template:

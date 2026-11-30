@@ -4,7 +4,6 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: __QN__
-  namespace: <your-namespace>
 spec:
   backoffLimit: 5
   template:
@@ -19,11 +18,11 @@ spec:
         - |
           N=__N__
           active() {
-            kubectl -n <your-namespace> get jobs -o jsonpath='{range .items[?(@.status.active)]}{.metadata.name}{"\n"}{end}' | grep -c '^rw-'
+            kubectl get jobs -o jsonpath='{range .items[?(@.status.active)]}{.metadata.name}{"\n"}{end}' | grep -c '^rw-'
           }
           for f in __ORDER__; do
             name=${f#job-}; name=${name%.yaml}
-            if kubectl -n <your-namespace> get job "$name" >/dev/null 2>&1; then echo "skip $name (exists)"; continue; fi
+            if kubectl get job "$name" >/dev/null 2>&1; then echo "skip $name (exists)"; continue; fi
             while [ "$(active)" -ge "$N" ]; do sleep 300; done
             kubectl apply -f /jobs/$f && echo "$(date -u '+%a %H:%M UTC') started $name"
             sleep 30

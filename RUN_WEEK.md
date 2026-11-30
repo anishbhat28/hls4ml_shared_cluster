@@ -1,7 +1,7 @@
 # Run plan — hls4ml on a shared cluster (U55C, NRP)
 
 Everything is run **on your Mac** from `~/hls4ml-paper/runweek`. Open a terminal and `cd ~/hls4ml-paper/runweek` before every command.
-Check jobs any time: `kubectl -n <your-namespace> get jobs | grep rw-`
+Check jobs any time: `kubectl get jobs | grep rw-`
 
 **Setup used by every build:** unmodified hls4ml main at `8912ed2` (includes the merged #1573),
 `board='alveo-u55c', driver='xrt'`, `clock_period=3.333`, kernel in SLR2 (board default) unless the build name has `noslr` (`kernel_slr=False`).
@@ -19,24 +19,24 @@ Check jobs any time: `kubectl -n <your-namespace> get jobs | grep rw-`
    ```
    `ls` shows 9 files. Then check the cluster:
    ```bash
-   kubectl -n <your-namespace> get jobs
-   kubectl -n <your-namespace> get pvc
+   kubectl get jobs
+   kubectl get pvc
    ```
    PVCs `hls4ml-work` and `xilinx-tools` are `Bound`. Note the CAPACITY of `hls4ml-work`.
-   Save logs of old finished jobs you still want (`kubectl -n <your-namespace> logs job/NAME > old-NAME.log`), then delete them. Leave running jobs alone.
+   Save logs of old finished jobs you still want (`kubectl logs job/NAME > old-NAME.log`), then delete them. Leave running jobs alone.
 
 3. **Prep job** (~45 min). Clones hls4ml, builds its wheel, downloads the jet dataset, writes test + stress inputs, trains 5 models.
    ```bash
-   kubectl -n <your-namespace> delete job rw-prep --ignore-not-found
+   kubectl delete job rw-prep --ignore-not-found
    kubectl apply -f job-rw-prep.yaml
-   kubectl -n <your-namespace> get pods | grep rw-prep        # wait for Running (image pull can take ~10 min)
-   kubectl -n <your-namespace> logs -f job/rw-prep
+   kubectl get pods | grep rw-prep        # wait for Running (image pull can take ~10 min)
+   kubectl logs -f job/rw-prep
    ```
    Expected, in order: `df -h /work` line (**write down `Avail` = FREE**), a `hls4ml-*.whl` filename, a commit line starting `8912ed2`, `stress set (3110, 16)`, five `test accuracy` lines (jet, big, cnn, tiny, wide; roughly 0.70–0.77), `=== prep done ===`.
    If it fails at `fetch_openml`, stop and send me the error.
-   When `kubectl -n <your-namespace> get job rw-prep` shows `1/1`:
+   When `kubectl get job rw-prep` shows `1/1`:
    ```bash
-   mkdir -p results && kubectl -n <your-namespace> logs job/rw-prep > results/rw-prep.log
+   mkdir -p results && kubectl logs job/rw-prep > results/rw-prep.log
    grep -E "Avail|/work|\.whl|^8912ed2|stress set|test accuracy" results/rw-prep.log
    ```
    **Send me that output.**
@@ -48,7 +48,7 @@ Check jobs any time: `kubectl -n <your-namespace> get jobs | grep rw-`
    ```
    After ~20 min:
    ```bash
-   kubectl -n <your-namespace> logs job/rw-jet-r4-p8-lat | grep -E "STAGE|ERROR|WARNING: Invalid|Estimated Fmax|sp=|slr="
+   kubectl logs job/rw-jet-r4-p8-lat | grep -E "STAGE|ERROR|WARNING: Invalid|Estimated Fmax|sp=|slr="
    ```
    Expected: `STAGE generate → csynth → package`, two `sp=...HBM[...]` lines, one `slr=...:SLR2` line, then `STAGE link`. No `WARNING: Invalid ReuseFactor`.
 
@@ -61,11 +61,11 @@ Check jobs any time: `kubectl -n <your-namespace> get jobs | grep rw-`
 
 6. When `rw-jet-r4-p8-lat` shows `1/1`:
    ```bash
-   kubectl -n <your-namespace> logs job/rw-jet-r4-p8-lat > results/rw-jet-r4-p8-lat.log
+   kubectl logs job/rw-jet-r4-p8-lat > results/rw-jet-r4-p8-lat.log
    sed -n '/RESULT/,/END/p' results/rw-jet-r4-p8-lat.log
    sed 's/__TAG__/smoke/g' job-rw-card.yaml > job-rw-card-smoke.yaml
    kubectl apply -f job-rw-card-smoke.yaml
-   sleep 10 && kubectl -n <your-namespace> logs -f job/rw-card-smoke
+   sleep 10 && kubectl logs -f job/rw-card-smoke
    ```
    **Paste both outputs to me.** The RESULT block has `disk_bytes_before_cleanup` (= DISK) and `memory_peak_bytes`. The card job should show a kernel clock in `card_clocks`, `test_hw_eq_csim_exact_frac` = 1.0, accuracy near Keras, and the batch-size timings.
 
@@ -83,9 +83,9 @@ Check jobs any time: `kubectl -n <your-namespace> get jobs | grep rw-`
    ```bash
    caffeinate -i ./run_queue.sh N job-rw-jet-*.yaml job-rw-big-r4-*.yaml job-rw-tiny-*.yaml job-rw-cnn-*.yaml job-rw-rep*.yaml job-rw-under-*.yaml job-rw-noslr-*.yaml
    ```
-   (replace `N`). Keep the terminal open. Monitor in another terminal: `kubectl -n <your-namespace> get jobs | grep rw-`.
-   `rw-under-jet-r1-p16-lat` is meant to be killed (OOMKilled). Any other `Failed`: `kubectl -n <your-namespace> describe job NAME | tail -20` and send me the output.
-   Disk check while builds run: `kubectl apply -f pod-rw-peek.yaml; kubectl -n <your-namespace> exec rw-peek -- df -h /work` (delete the pod after: `kubectl -n <your-namespace> delete pod rw-peek`). If `Avail` falls below 15% of capacity, Ctrl-C the queue and rerun it with a smaller N once builds finish.
+   (replace `N`). Keep the terminal open. Monitor in another terminal: `kubectl get jobs | grep rw-`.
+   `rw-under-jet-r1-p16-lat` is meant to be killed (OOMKilled). Any other `Failed`: `kubectl describe job NAME | tail -20` and send me the output.
+   Disk check while builds run: `kubectl apply -f pod-rw-peek.yaml; kubectl exec rw-peek -- df -h /work` (delete the pod after: `kubectl delete pod rw-peek`). If `Avail` falls below 15% of capacity, Ctrl-C the queue and rerun it with a smaller N once builds finish.
 
 ## Day 3–4 (Mon Oct 19 – Tue Oct 20) — queue finishes, guidance, held-out
 
@@ -102,7 +102,7 @@ Check jobs any time: `kubectl -n <your-namespace> get jobs | grep rw-`
 12. ```bash
     sed 's/__TAG__/a/g' job-rw-card.yaml > job-rw-card-a.yaml
     kubectl apply -f job-rw-card-a.yaml
-    sleep 10 && kubectl -n <your-namespace> logs -f job/rw-card-a
+    sleep 10 && kubectl logs -f job/rw-card-a
     ```
 
 ## Day 6 (Thu Oct 22) — card session B, collect, freeze

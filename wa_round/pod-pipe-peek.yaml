@@ -1,7 +1,7 @@
 # Small pod for reading /work (no FPGA, no tools). Delete when done.
 apiVersion: v1
 kind: Pod
-metadata: {name: pipe-peek, namespace: <your-namespace>}
+metadata: {name: pipe-peek}
 spec:
   restartPolicy: Never
   containers:

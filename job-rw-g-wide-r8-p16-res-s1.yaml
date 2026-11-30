@@ -2,7 +2,6 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: rw-g-wide-r8-p16-res-s1
-  namespace: <your-namespace>
 spec:
   backoffLimit: 0
   template:
